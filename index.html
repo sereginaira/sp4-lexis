@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Spotlight 4 | Интерактивный справочник на весь год</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e5f8e, #0d3f5c);
+            font-family: 'Segoe UI', 'Roboto', 'Nunito', sans-serif;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* главный блок */
+        .app {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: #fffcf0;
+            border-radius: 48px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        /* вкладки */
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            background: #ff9f4a;
+            padding: 12px 20px 0 20px;
+            gap: 8px;
+        }
+        .tab-btn {
+            background: #ffddb0;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: bold;
+            padding: 12px 28px;
+            border-radius: 32px 32px 0 0;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #4a2a0e;
+            font-family: inherit;
+        }
+        .tab-btn.active {
+            background: #fffcf0;
+            color: #c13b00;
+            transform: translateY(-2px);
+            box-shadow: 0 -4px 8px rgba(0,0,0,0.1);
+        }
+
+        /* контент вкладок */
+        .tab-content {
+            display: none;
+            padding: 28px 24px;
+            background: #fffcf0;
+            animation: fade 0.25s ease;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fade {
+            from { opacity: 0; transform: translateY(8px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        h2 {
+            color: #b64926;
+            margin-bottom: 16px;
+            border-left: 8px solid #ff9f4a;
+            padding-left: 20px;
+        }
+
+        /* сетка карточек */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 20px;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding: 8px 4px 16px 4px;
+        }
+
+        /* flip card */
+        .flip-card {
+            background-color: transparent;
+            height: 170px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.5s;
+            transform-style: preserve-3d;
+            border-radius: 24px;
+            box-shadow: 0 10px 18px rgba(0,0,0,0.15);
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            box-sizing: border-box;
+        }
+        .flip-card-front {
+            background: #ffe0b5;
+            color: #a4511c;
+            border: 2px solid #ffb347;
+            font-weight: bold;
+            font-size: 1rem;
+            word-break: break-word;
+        }
+        .flip-card-back {
+            background: #2b6e4f;
+            color: white;
+            transform: rotateY(180deg);
+            font-size: 0.95rem;
+            gap: 12px;
+        }
+        .sound-btn {
+            background: #ffbc6e;
+            border: none;
+            border-radius: 40px;
+            padding: 6px 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
+            font-size: 0.8rem;
+            transition: 0.1s;
+        }
+        .sound-btn:hover {
+            background: #ffa03a;
+            transform: scale(1.02);
+        }
+
+        /* для вкладки грамматики */
+        .grammar-modules {
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+        .module-card {
+            background: #fff4e6;
+            border-radius: 32px;
+            padding: 20px 24px;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.05);
+            border-left: 12px solid #ff9f4a;
+        }
+        .module-card h3 {
+            font-size: 1.6rem;
+            color: #b64926;
+            margin-bottom: 12px;
+        }
+        .grammar-point {
+            background: white;
+            margin: 16px 0;
+            padding: 14px 20px;
+            border-radius: 28px;
+        }
+        .grammar-point strong {
+            color: #c13b00;
+            font-size: 1.1rem;
+        }
+        .example {
+            background: #f1e8da;
+            padding: 8px 16px;
+            border-radius: 24px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 1rem;
+        }
+
+        footer {
+            text-align: center;
+            background: #ffedd5;
+            padding: 14px;
+            color: #6b3e1a;
+            font-size: 0.8rem;
+        }
+        @media (max-width: 650px) {
+            .cards-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));}
+            .tab-btn { padding: 8px 16px; font-size: 0.9rem;}
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="vocab">📚 Вся лексика (А‑Я)</button>
+        <button class="tab-btn" data-tab="tasks">📋 Формулировки заданий</button>
+        <button class="tab-btn" data-tab="grammar">📖 Грамматика по модулям</button>
+    </div>
+
+    <!-- Вкладка 1: Лексика алфавитно -->
+    <div id="vocab" class="tab-content active">
+        <h2>🔤 Все слова и фразы Spotlight 4</h2>
+        <p>🔊 Нажми на карточку, чтобы перевернуть, а на кнопку «🔊 Озвучить» — услышать английское произношение.</p>
+        <div class="cards-grid" id="vocabGrid"></div>
+    </div>
+
+    <!-- Вкладка 2: Формулировки заданий -->
+    <div id="tasks" class="tab-content">
+        <h2>📌 Команды и формулировки (алфавитный порядок)</h2>
+        <div class="cards-grid" id="tasksGrid"></div>
+    </div>
+
+    <!-- Вкладка 3: Грамматика по модулям -->
+    <div id="grammar" class="tab-content">
+        <h2>📖 Правила английского языка (4 класс)</h2>
+        <div class="grammar-modules" id="grammarContainer"></div>
+    </div>
+    <footer>⭐ Весь материал из учебника Spotlight 4 | Переворачивающиеся карточки + озвучка | Справочник на весь год</footer>
+</div>
+
+<script>
+    // --------------------------------------------------------------
+    // 1. ПОЛНЫЙ АЛФАВИТНЫЙ СПИСОК ЛЕКСИКИ (все слова + фразы)
+    // --------------------------------------------------------------
+    const vocabulary = [
+        "a bar of chocolate", "a bottle of Coke", "a carton of milk", "a hundred", "a jar of jam", "a kilo of potatoes",
+        "a loaf of bread", "a packet of biscuits", "a tin of beans", "amazing", "April", "August", "aunt", "bake bread",
+        "baker", "baker's", "ball", "beans", "beef", "behind", "blue eyes", "bottle", "butter", "buy", "bye", "cafe",
+        "camel", "camera", "CDs", "character", "cheese", "cherry", "chicken", "circus", "class", "clean the room",
+        "climb", "coconut", "cook", "cookery book", "cousin", "crocodile", "cuckoo", "dairy", "dark hair", "December",
+        "dinosaur", "diving", "do my homework", "doctor", "dolphin", "early", "eat", "eighty", "elephant", "English",
+        "fair hair", "farm", "fast", "February", "feed", "fifty", "fix a car", "flour", "forty", "friendly", "funny",
+        "garage", "garden", "giraffe", "gloves", "go camping", "go on holiday", "go shopping", "go to bed", "go to the cinema",
+        "go to the mountains", "go to the seaside", "Greece", "green", "greengrocer", "greengrocer's", "guitar", "hairbrush",
+        "handsome", "hare", "have a bath", "helmet", "help dad", "help sick people", "hippo", "hockey", "horse", "hospital",
+        "how", "how much", "hug", "I've got an idea", "in", "in front of", "island", "Italy", "January", "July", "June",
+        "keys", "kind", "kitchen", "lamb", "late", "lazy", "lemon", "listen", "lizard", "look like", "make a cake",
+        "make sure", "mango", "March", "May", "meal", "mechanic", "meet", "mobile phone", "monkey", "month", "next to",
+        "ninety", "nurse", "November", "October", "oil", "olive oil", "on", "orange", "over", "pack a suitcase", "panda",
+        "parcel", "pass", "passport", "pay", "pepper", "pet", "pineapple", "plane", "play sports", "play the violin",
+        "plump", "Poland", "police officer", "polite", "Portugal", "post office", "postcard", "postman", "pretty", "put",
+        "quiet", "race", "read a book", "roller blades", "rubbish", "Russia", "sailing", "salt", "seal", "see", "see a film",
+        "September", "serve", "seventy", "short", "sick", "sixty", "skating", "skiing", "slim", "slow", "Spain",
+        "sports centre", "sugar", "sunglasses", "surfing", "surprise", "swimming trunks", "swimsuit", "take a lot of pictures",
+        "take letters", "tall", "tasty", "teach students", "ten", "theatre", "thirty", "ticket", "tortoise", "treat",
+        "Turkey", "twenty", "uncle", "under", "usually", "vet", "volleyball", "waiter", "wait", "wake up late", "walk",
+        "walk to school", "wash the dishes", "watch", "week", "whale", "what", "when", "where", "whistle", "who", "why",
+        "winner", "yellow", "yesterday", "zoo", "zoo keeper", "Greece – Greek", "Italy – Italian", "Poland – Polish",
+        "Portugal – Portuguese", "Russia – Russian", "Spain – Spanish", "Turkey – Turkish", "the first", "the second",
+        "the third", "the fourth", "the fifth", "the sixth", "the seventh", "the eighth", "the ninth", "the tenth",
+        "the eleventh", "the twelfth", "the thirteenth", "the fourteenth", "the fifteenth", "the eighteenth", "the nineteenth",
+        "the twentieth", "the twenty-first", "be", "buy", "clean", "climb", "cook", "dive", "do", "drink", "drive", "eat",
+        "feed", "fix", "go", "have", "help", "hug", "listen", "look", "make", "meet", "pack", "paint", "pay", "play",
+        "put", "read", "sail", "see", "serve", "ski", "skate", "surf", "take", "teach", "visit", "walk", "wash", "watch",
+        "wake up", "work", "was/were", "been", "had", "went", "did", "ate", "saw", "met", "read (red)", "woke up", "took",
+        "made", "bought", "taught", "wore", "Fast hare", "Slow tortoise", "laugh at", "jump", "forward", "Back together again!",
+        "We're happy you can join us!", "Let's play a game!", "Let's sing!", "Fill in the gaps", "Circle the odd one out",
+        "Make sentences", "Translate into English"
+    ];
+
+    // Словарь переводов (русский) для каждой единицы (создаём на основе ранее собранных данных)
+    const translations = {};
+    const transPairs = [
+        ["a bar of chocolate","плитка шоколада"],["a bottle of Coke","бутылка колы"],["a carton of milk","пакет молока"],
+        ["a hundred","сто"],["a jar of jam","банка варенья"],["a kilo of potatoes","килограмм картошки"],
+        ["a loaf of bread","буханка хлеба"],["a packet of biscuits","пачка печенья"],["a tin of beans","банка фасоли"],
+        ["amazing","удивительный"],["April","апрель"],["August","август"],["aunt","тётя"],["bake bread","печь хлеб"],
+        ["baker","пекарь"],["baker's","пекарня"],["ball","мяч"],["beans","бобы"],["beef","говядина"],["behind","позади"],
+        ["blue eyes","голубые глаза"],["bottle","бутылка"],["butter","масло"],["buy","покупать"],["bye","пока"],
+        ["cafe","кафе"],["camel","верблюд"],["camera","камера"],["CDs","диски"],["character","характер"],["cheese","сыр"],
+        ["cherry","вишня"],["chicken","курица"],["circus","цирк"],["class","класс"],["clean the room","убирать комнату"],
+        ["climb","карабкаться"],["coconut","кокос"],["cook","готовить"],["cookery book","книга рецептов"],["cousin","двоюродный брат/сестра"],
+        ["crocodile","крокодил"],["cuckoo","кукушка"],["dairy","молочный"],["dark hair","тёмные волосы"],["December","декабрь"],
+        ["dinosaur","динозавр"],["diving","подводное плавание"],["do my homework","делать уроки"],["doctor","доктор"],["dolphin","дельфин"],
+        ["early","рано"],["eat","есть"],["eighty","восемьдесят"],["elephant","слон"],["English","английский"],["fair hair","светлые волосы"],
+        ["farm","ферма"],["fast","быстрый"],["February","февраль"],["feed","кормить"],["fifty","пятьдесят"],["fix a car","ремонтировать машину"],
+        ["flour","мука"],["forty","сорок"],["friendly","дружелюбный"],["funny","забавный"],["garage","гараж"],["garden","сад"],["giraffe","жираф"],
+        ["gloves","перчатки"],["go camping","ходить в поход"],["go on holiday","поехать в отпуск"],["go shopping","ходить за покупками"],
+        ["go to bed","ложиться спать"],["go to the cinema","ходить в кино"],["go to the mountains","ходить в горы"],["go to the seaside","поехать на море"],
+        ["Greece","Греция"],["green","зелёный"],["greengrocer","овощной продавец"],["greengrocer's","овощной магазин"],["guitar","гитара"],
+        ["hairbrush","расчёска"],["handsome","красивый (о мужчине)"],["hare","заяц"],["have a bath","принимать ванну"],["helmet","шлем"],
+        ["help dad","помогать папе"],["help sick people","помогать больным"],["hippo","бегемот"],["hockey","хоккей"],["horse","лошадь"],
+        ["hospital","больница"],["how","как"],["how much","сколько стоит"],["hug","обнимать"],["I've got an idea","у меня есть идея"],["in","в"],
+        ["in front of","перед"],["island","остров"],["Italy","Италия"],["January","январь"],["July","июль"],["June","июнь"],["keys","ключи"],
+        ["kind","добрый"],["kitchen","кухня"],["lamb","баранина"],["late","поздно"],["lazy","ленивый"],["lemon","лимон"],["listen","слушать"],
+        ["lizard","ящерица"],["look like","выглядеть"],["make a cake","приготовить торт"],["make sure","убедиться"],["mango","манго"],
+        ["March","март"],["May","май"],["meal","еда"],["mechanic","механик"],["meet","встречать"],["mobile phone","мобильный телефон"],
+        ["monkey","обезьяна"],["month","месяц"],["next to","рядом с"],["ninety","девяносто"],["nurse","медсестра"],["November","ноябрь"],
+        ["October","октябрь"],["oil","масло"],["olive oil","оливковое масло"],["on","на"],["orange","апельсин"],["over","над"],["pack a suitcase","паковать чемодан"],
+        ["panda","панда"],["parcel","посылка"],["pass","передавать"],["passport","паспорт"],["pay","платить"],["pepper","перец"],["pet","домашний питомец"],
+        ["pineapple","ананас"],["plane","самолёт"],["play sports","заниматься спортом"],["play the violin","играть на скрипке"],["plump","полный"],
+        ["Poland","Польша"],["police officer","полицейский"],["polite","вежливый"],["Portugal","Португалия"],["post office","почта"],["postcard","открытка"],
+        ["postman","почтальон"],["pretty","красивая"],["put","класть"],["quiet","тихий"],["race","гонка"],["read a book","читать книгу"],
+        ["roller blades","роликовые коньки"],["rubbish","мусор"],["Russia","Россия"],["sailing","плавание под парусом"],["salt","соль"],["seal","тюлень"],
+        ["see","видеть"],["see a film","смотреть фильм"],["September","сентябрь"],["serve","обслуживать"],["seventy","семьдесят"],["short","короткий"],
+        ["sick","больной"],["sixty","шестьдесят"],["skating","катание на коньках"],["skiing","катание на лыжах"],["slim","стройный"],["slow","медленный"],
+        ["Spain","Испания"],["sports centre","спортивный центр"],["sugar","сахар"],["sunglasses","солнечные очки"],["surfing","сёрфинг"],["surprise","сюрприз"],
+        ["swimming trunks","плавки"],["swimsuit","купальник"],["take a lot of pictures","сделать много фото"],["take letters","доставлять письма"],
+        ["tall","высокий"],["tasty","вкусный"],["teach students","учить учеников"],["ten","десять"],["theatre","театр"],["thirty","тридцать"],
+        ["ticket","билет"],["tortoise","черепаха"],["treat","угощение"],["Turkey","Турция"],["twenty","двадцать"],["uncle","дядя"],["under","под"],
+        ["usually","обычно"],["vet","ветеринар"],["volleyball","волейбол"],["waiter","официант"],["wait","ждать"],["wake up late","просыпаться поздно"],
+        ["walk","ходить"],["walk to school","идти в школу пешком"],["wash the dishes","мыть посуду"],["watch","часы"],["week","неделя"],["whale","кит"],
+        ["what","что"],["when","когда"],["where","где"],["whistle","свистеть"],["who","кто"],["why","почему"],["winner","победитель"],["yellow","жёлтый"],
+        ["yesterday","вчера"],["zoo","зоопарк"],["zoo keeper","смотритель зоопарка"],["Greece – Greek","Греция – грек"],["Italy – Italian","Италия – итальянец"],
+        ["Poland – Polish","Польша – польский"],["Portugal – Portuguese","Португалия – португалец"],["Russia – Russian","Россия – русский"],
+        ["Spain – Spanish","Испания – испанец"],["Turkey – Turkish","Турция – турок"],["the first","первый"],["the second","второй"],["the third","третий"],
+        ["the fourth","четвёртый"],["the fifth","пятый"],["the sixth","шестой"],["the seventh","седьмой"],["the eighth","восьмой"],["the ninth","девятый"],
+        ["the tenth","десятый"],["the eleventh","одиннадцатый"],["the twelfth","двенадцатый"],["the thirteenth","тринадцатый"],["the fourteenth","четырнадцатый"],
+        ["the fifteenth","пятнадцатый"],["the eighteenth","восемнадцатый"],["the nineteenth","девятнадцатый"],["the twentieth","двадцатый"],["the twenty-first","двадцать первый"],
+        ["be","быть"],["buy","покупать"],["clean","чистить"],["climb","взбираться"],["cook","готовить"],["dive","нырять"],["do","делать"],["drink","пить"],
+        ["drive","водить"],["eat","есть"],["feed","кормить"],["fix","чинить"],["go","идти"],["have","иметь"],["help","помогать"],["hug","обнимать"],
+        ["listen","слушать"],["look","смотреть"],["make","делать"],["meet","встречать"],["pack","упаковывать"],["paint","рисовать"],["pay","платить"],
+        ["play","играть"],["put","класть"],["read","читать"],["sail","плыть под парусом"],["see","видеть"],["serve","обслуживать"],["ski","кататься на лыжах"],
+        ["skate","кататься на коньках"],["surf","заниматься сёрфингом"],["take","брать"],["teach","учить"],["visit","посещать"],["walk","гулять"],
+        ["wash","мыть"],["watch","смотреть"],["wake up","просыпаться"],["work","работать"],["was/were","был/были"],["been","был (причастие)"],["had","имел"],
+        ["went","ходил"],["did","делал"],["ate","ел"],["saw","видел"],["met","встречал"],["read (red)","читал"],["woke up","проснулся"],["took","взял"],
+        ["made","сделал"],["bought","купил"],["taught","учил (других)"],["wore","носил (одежду)"],["Fast hare","Быстрый заяц"],["Slow tortoise","Медленная черепаха"],
+        ["laugh at","смеяться над"],["jump","прыгать"],["forward","вперёд"],["Back together again!","Снова вместе!"],
+        ["We're happy you can join us!","Мы рады, что ты присоединился!"],["Let's play a game!","Давай сыграем в игру!"],
+        ["Let's sing!","Давайте споём!"],["Fill in the gaps","Заполни пропуски"],["Circle the odd one out","Обведи лишнее слово"],
+        ["Make sentences","Составь предложения"],["Translate into English","Переведи на английский"]
+    ];
+    transPairs.forEach(([eng, rus]) => { translations[eng] = rus; });
+    // для слов, которые могли остаться без перевода
+    vocabulary.forEach(w => { if(!translations[w]) translations[w] = `[${w}]`; });
+
+    // сортируем лексику по алфавиту (по английскому)
+    const sortedVocab = [...vocabulary].sort((a,b) => a.localeCompare(b));
+
+    // отрисовка карточек
+    function renderCards(containerId, items, isTask=false) {
+        const container = document.getElementById(containerId);
+        if(!container) return;
+        container.innerHTML = '';
+        items.forEach(word => {
+            const rusMeaning = translations[word] || (isTask ? '' : word);
+            const card = document.createElement('div');
+            card.className = 'flip-card';
+            card.innerHTML = `
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">${escapeHtml(word)}</div>
+                    <div class="flip-card-back">
+                        <div>${escapeHtml(rusMeaning)}</div>
+                        <button class="sound-btn" data-word="${escapeHtml(word)}">🔊 Озвучить</button>
+                    </div>
+                </div>
+            `;
+            card.addEventListener('click', (e) => {
+                if(e.target.classList.contains('sound-btn')) return;
+                card.classList.toggle('flipped');
+            });
+            container.appendChild(card);
+        });
+        // привязка звука
+        document.querySelectorAll(`#${containerId} .sound-btn`).forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const text = btn.getAttribute('data-word');
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9;
+                speechSynthesis.cancel();
+                speechSynthesis.speak(utterance);
+            });
+        });
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // --------------------------------------------------------------
+    // 2. ФОРМУЛИРОВКИ ЗАДАНИЙ (алфавитный порядок)
+    // --------------------------------------------------------------
+    const taskPhrases = [
+        "Ask and answer", "Choose the correct word", "Circle the odd one out", "Correct the sentences", "Fill in the gaps",
+        "In your notebook, write...", "Listen, point and repeat", "Look and complete", "Look, read and match",
+        "Look, read and number", "Make sentences", "Match the words", "Now I know", "Put the words in the correct order",
+        "Read and complete", "Read and write the word", "Read the text again", "Say it right!", "Study the table",
+        "Translate into English/Russian", "What can you see?", "Write answers", "Write questions", "Write the correct word",
+        "Write two sentences"
+    ];
+    // переводы для заданий
+    const taskTranslations = {
+        "Ask and answer": "Спроси и ответь", "Choose the correct word": "Выбери правильное слово",
+        "Circle the odd one out": "Обведи лишнее", "Correct the sentences": "Исправь предложения",
+        "Fill in the gaps": "Заполни пропуски", "In your notebook, write...": "В тетради напиши...",
+        "Listen, point and repeat": "Слушай, показывай и повторяй", "Look and complete": "Посмотри и дополни",
+        "Look, read and match": "Посмотри, прочитай и соотнеси", "Look, read and number": "Посмотри, прочитай и пронумеруй",
+        "Make sentences": "Составь предложения", "Match the words": "Соотнеси слова", "Now I know": "Теперь я знаю",
+        "Put the words in the correct order": "Поставь слова в правильном порядке", "Read and complete": "Прочитай и дополни",
+        "Read and write the word": "Прочитай и напиши слово", "Read the text again": "Прочитай текст снова",
+        "Say it right!": "Скажи правильно!", "Study the table": "Изучи таблицу",
+        "Translate into English/Russian": "Переведи на английский/русский", "What can you see?": "Что ты видишь?",
+        "Write answers": "Напиши ответы", "Write questions": "Напиши вопросы", "Write the correct word": "Напиши правильное слово",
+        "Write two sentences": "Напиши два предложения"
+    };
+    const sortedTasks = [...taskPhrases].sort((a,b)=>a.localeCompare(b));
+    // для карточек заданий
+    function renderTasks() {
+        const container = document.getElementById('tasksGrid');
+        if(!container) return;
+        container.innerHTML = '';
+        sortedTasks.forEach(task => {
+            const rusTask = taskTranslations[task] || task;
+            const card = document.createElement('div');
+            card.className = 'flip-card';
+            card.innerHTML = `
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">${escapeHtml(task)}</div>
+                    <div class="flip-card-back">
+                        <div>${escapeHtml(rusTask)}</div>
+                        <button class="sound-btn" data-word="${escapeHtml(task)}">🔊 Озвучить</button>
+                    </div>
+                </div>
+            `;
+            card.addEventListener('click', (e) => {
+                if(e.target.classList.contains('sound-btn')) return;
+                card.classList.toggle('flipped');
+            });
+            container.appendChild(card);
+        });
+        document.querySelectorAll('#tasksGrid .sound-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const text = btn.getAttribute('data-word');
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                speechSynthesis.cancel();
+                speechSynthesis.speak(utterance);
+            });
+        });
+    }
+
+    // --------------------------------------------------------------
+    // 3. Грамматика по модулям (подробно)
+    // --------------------------------------------------------------
+    const grammarByModule = [
+        { module: "Модуль 1: Family & Friends!", topics: [
+            { title: "Present Simple (настоящее простое)", desc: "Для привычных действий, фактов, расписания. Сигналы: always, usually, every day.",
+              example: "I play football every Sunday. / She reads books in the evening." },
+            { title: "Глагол have got", desc: "Описываем внешность и принадлежность. Утверждение: I have got / He has got. Вопрос: Have you got...?",
+              example: "She has got long hair. / They have got a new car." }
+        ]},
+        { module: "Модуль 2: A Working Day!", topics: [
+            { title: "Present Continuous", desc: "Действие происходит прямо сейчас (now, at the moment). Образуется: am/is/are + глагол-ing.",
+              example: "He is sleeping now. / They are playing tennis." },
+            { title: "Контраст Present Simple vs Present Continuous", desc: "Simple — рутина, Continuous — в момент речи.",
+              example: "I usually get up at 7, but today I am getting up late." }
+        ]},
+        { module: "Модуль 3: Tasty Treats!", topics: [
+            { title: "Исчисляемые / неисчисляемые существительные", desc: "Исчисл. можно посчитать (apple, egg). Неисчисл. — вода, сахар, мука.",
+              example: "How many apples? How much sugar?" },
+            { title: "Some / any / a lot of", desc: "some — в утверждении (несколько), any — в вопросах и отрицаниях.",
+              example: "I have some cheese. There isn't any milk. We've got a lot of biscuits." }
+        ]},
+        { module: "Модуль 4: At the Zoo!", topics: [
+            { title: "Степени сравнения прилагательных", desc: "Сравнительная: -er / more (fast → faster). Превосходная: the ... -est / the most.",
+              example: "A giraffe is taller than a horse. The elephant is the biggest." },
+            { title: "Модальный глагол can", desc: "Выражает умение или возможность. Не меняется по лицам.",
+              example: "I can swim. Can you play the guitar?" }
+        ]},
+        { module: "Модуль 5: Where's the Spotlight?", topics: [
+            { title: "Конструкция to be going to", desc: "Планы на будущее, намерения. am/is/are + going to + глагол.",
+              example: "We are going to visit grandma. She is going to buy a dress." },
+            { title: "Future Simple (will)", desc: "Спонтанные решения, предсказания. I think ... will ...",
+              example: "I'll help you. It will be sunny tomorrow." }
+        ]},
+        { module: "Модуль 6: Tell the Tale!", topics: [
+            { title: "Past Simple (простое прошедшее)", desc: "Правильные глаголы + -ed, неправильные — 2-я форма. Сигналы: yesterday, last week.",
+              example: "I walked to school yesterday. She went to the zoo." },
+            { title: "Неправильные глаголы", desc: "Список: go-went, see-saw, eat-ate, have-had, etc.", example: "They had breakfast at 8." }
+        ]},
+        { module: "Модуль 7: Days to Remember!", topics: [
+            { title: "Порядковые числительные", desc: "Первый, второй, третий... образуются от количественных: four → fourth.",
+              example: "My birthday is on the fifth of May. Today is the first day." },
+            { title: "Предлоги времени: in, on, at", desc: "in (месяцы, годы), on (дни недели, даты), at (точное время).",
+              example: "in June, on Monday, at 5 o'clock." }
+        ]},
+        { module: "Модуль 8: Places to Go!", topics: [
+            { title: "Повторение времен: Present, Past, Future", desc: "Учимся выбирать время по ситуации.",
+              example: "I usually travel in summer. Last year I went to Italy. Next year I'm going to Spain." },
+            { title: "Вопросительные слова", desc: "What? Who? Where? When? Why? How? How much/many?",
+              example: "Where is the post office? How much cheese is there?" }
+        ]}
+    ];
+
+    function renderGrammar() {
+        const container = document.getElementById('grammarContainer');
+        if(!container) return;
+        container.innerHTML = '';
+        grammarByModule.forEach(mod => {
+            const modDiv = document.createElement('div');
+            modDiv.className = 'module-card';
+            let html = `<h3>${mod.module}</h3>`;
+            mod.topics.forEach(topic => {
+                html += `
+                    <div class="grammar-point">
+                        <strong>📘 ${topic.title}</strong>
+                        <div>${topic.desc}</div>
+                        <div class="example">💡 Пример: ${topic.example}</div>
+                    </div>
+                `;
+            });
+            modDiv.innerHTML = html;
+            container.appendChild(modDiv);
+        });
+    }
+
+    // --------------------------------------------------------------
+    // Инициализация вкладок и отрисовка
+    // --------------------------------------------------------------
+    function initTabs() {
+        const btns = document.querySelectorAll('.tab-btn');
+        const contents = document.querySelectorAll('.tab-content');
+        btns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabId = btn.getAttribute('data-tab');
+                btns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                contents.forEach(c => c.classList.remove('active'));
+                document.getElementById(tabId).classList.add('active');
+                // дополнительно, если надо перерисовать (уже отрисовано)
+            });
+        });
+    }
+
+    // Запуск
+    renderCards('vocabGrid', sortedVocab, false);
+    renderTasks();
+    renderGrammar();
+    initTabs();
+</script>
+</body>
+</html>
